@@ -4,14 +4,33 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 TIMEFORMAT='Finished in %3R seconds'
 
-# Amp's base orb provides uv and Bun. Keep their existing installation paths.
+# Amp's base orb provides uv.
 command -v uv >/dev/null
-command -v bun >/dev/null
 
-printf '\nPreparing audio system dependencies\n'
-if ! dpkg-query -W -f='${Status}' ffmpeg 2>/dev/null | grep -qx 'install ok installed'; then
+printf '\nPreparing system dependencies\n'
+missing=()
+for package in ffmpeg curl unzip; do
+  if ! dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -qx 'install ok installed'; then
+    missing+=("$package")
+  fi
+done
+if ((${#missing[@]})); then
   sudo -n apt-get update
-  sudo -n apt-get install -y --no-install-recommends ffmpeg
+  sudo -n apt-get install -y --no-install-recommends "${missing[@]}"
+fi
+
+printf '\nSelecting pinned Bun toolchain\n'
+export PATH="$HOME/.bun/bin:$PATH"
+bun_version="$(cat .bun-version)"
+if ! command -v bun >/dev/null || [[ "$(bun --version)" != "$bun_version" ]]; then
+  curl --fail --silent --show-error --location --compressed https://bun.sh/install |
+    BUN_INSTALL="$HOME/.bun" bash -s -- "bun-v$bun_version"
+  [[ "$(bun --version)" == "$bun_version" ]]
+fi
+# Only PATH needs to persist into later login shells and the project snapshot.
+path_line='export PATH="$HOME/.bun/bin:$PATH"'
+if ! grep -Fqx "$path_line" "$HOME/.bash_profile" 2>/dev/null; then
+  printf '\n%s\n' "$path_line" >> "$HOME/.bash_profile"
 fi
 
 printf '\nInstalling locked Python dependencies, including voice support\n'

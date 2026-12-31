@@ -6,7 +6,7 @@ This pilot supports one user, one pinned read-only profile, one active task, and
 
 ## Try the simulator without keys
 
-Requirements: Python 3.11–3.13, [uv](https://docs.astral.sh/uv/), and Bun 1.3+. Run these commands from this repository:
+Requirements: Python 3.11–3.13, [uv](https://docs.astral.sh/uv/), and Bun 1.4.4 (pinned in `.bun-version` for lockfile compatibility). Run these commands from this repository:
 
 ```sh copy Copy Demo Commands
 uv sync
@@ -21,7 +21,7 @@ The server serves the built frontend and API from the same origin. Rebuild `web`
 
 ## Repeatable Amp orb setup
 
-Amp runs the executable `.agents/setup` in a fresh orb. It uses the base orb's uv and Bun, selects Python 3.13.5 from `.python-version`, installs ffmpeg only when missing, installs both lockfiles including the voice extra, and builds the browser. It does not create or overwrite `.env`, request credentials, download AdaptiveAgent, or start a server. Re-running it is safe. The real-bridge integration test still needs the separate AdaptiveAgent checkout described below.
+Amp runs the executable `.agents/setup` in a fresh orb. It uses the base orb's uv, selects Python 3.13.5 from `.python-version`, ensures Bun 1.4.4 from `.bun-version`, installs missing system dependencies including ffmpeg, installs both lockfiles including the voice extra, and builds the browser. It reuses matching tools and installs Bun under `~/.bun` when needed, persisting only its executable path for later shells. It does not create or overwrite `.env`, request credentials, download AdaptiveAgent, or start a server. Re-running it is safe. CI reads the same toolchain pins. The real-bridge integration test still needs the separate AdaptiveAgent checkout described below.
 
 Start the declared preview from this checkout:
 
