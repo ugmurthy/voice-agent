@@ -1,0 +1,11 @@
+services:
+  relay:
+    command: >-
+      VOICE_MODE=demo VOICE_DATA_DIR=.data/orb-preview
+      VOICE_ORIGIN="${PUBLIC_URL%/}"
+      uv run --frozen --extra voice voice-copilot
+    port: 7860
+    health: /health
+    portal:
+      title: Relay simulator
+      description: Open simulated workspace, then select Workspace reader. No credentials or live speech needed.

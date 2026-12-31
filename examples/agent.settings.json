@@ -1,0 +1,9 @@
+{
+  "inference": {"mode": "byok"},
+  "agent": {"mode": "fixed", "id": "voice-reader", "configPath": "./examples/reader.agent.json"},
+  "agents": {"dirs": ["./examples"]},
+  "defaults": {"autoApproveAll": false, "maxSteps": 15},
+  "interaction": {"approvalMode": "manual", "clarificationMode": "interactive"},
+  "taskPreparation": {"mode": "never"},
+  "logging": {"enabled": false}
+}

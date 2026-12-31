@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+TIMEFORMAT='Finished in %3R seconds'
+
+# Amp's base orb provides uv and Bun. Keep their existing installation paths.
+command -v uv >/dev/null
+command -v bun >/dev/null
+
+printf '\nPreparing audio system dependencies\n'
+if ! dpkg-query -W -f='${Status}' ffmpeg 2>/dev/null | grep -qx 'install ok installed'; then
+  sudo -n apt-get update
+  sudo -n apt-get install -y --no-install-recommends ffmpeg
+fi
+
+printf '\nInstalling locked Python dependencies, including voice support\n'
+# uv reads .python-version and downloads the interpreter only when needed.
+time uv sync --frozen --extra voice
+
+printf '\nInstalling locked browser dependencies\n'
+time bun install --cwd web --frozen-lockfile
+
+printf '\nBuilding the browser\n'
+time bun run --cwd web build
+
+printf '\nSetup ready. Use amp orb services ensure to open the simulator preview.\n'

@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f7f5" />
+    <title>Relay · Voice copilot</title>
+  </head>
+  <body>
+    <div id="app">
+      <aside class="sidebar">
+        <a class="brand" href="/" aria-label="Relay home"
+          ><span class="brand-symbol">r</span>relay<span class="brand-dot"
+            >●</span
+          ></a
+        >
+        <div class="workspace">
+          <span class="workspace-icon">W</span>
+          <div>Personal workspace<small>LOCAL-FIRST COPILOT</small></div>
+        </div>
+        <div class="nav-label">WORKSPACE</div>
+        <a class="nav active" href="#conversation"
+          ><span>◉</span> Conversation</a
+        >
+        <a class="nav" href="#activity"><span>≋</span> Activity</a>
+        <div class="sidebar-note">
+          <span class="tiny-dot"></span
+          ><strong>Your work stays connected.</strong>
+          <p>
+            Closing this page disconnects audio. Your task continues while the
+            server is running.
+          </p>
+        </div>
+        <footer>
+          <span class="avatar">You</span>
+          <div>Personal pilot<small>One profile. One active task.</small></div>
+        </footer>
+      </aside>
+      <div class="shell">
+        <header class="topbar">
+          <div><span class="breadcrumb">Workspace /</span> Conversation</div>
+          <div class="topbar-right">
+            <span id="connection" class="connection">Connecting</span
+            ><span class="pill">Read-only pilot</span>
+          </div>
+        </header>
+        <div id="notice" class="notice" role="status" hidden></div>
+        <main id="conversation">
+          <section class="conversation-panel">
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">
+                  A LITTLE LESS TYPING. A LITTLE MORE DOING.
+                </p>
+                <h1>Your voice. A clear next step.</h1>
+                <p class="subtitle">
+                  Talk through an idea, hand off a task, and stay in the loop.
+                </p>
+              </div>
+              <span class="session-label">● &nbsp; Private session</span>
+            </div>
+            <section class="voice-card" aria-label="Voice connection">
+              <div class="voice-card-top">
+                <span class="eyebrow">VOICE CHANNEL</span
+                ><span id="voice-status" class="pill">Not connected</span>
+              </div>
+              <div class="voice-center">
+                <div id="voice-orb" class="voice-orb" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span
+                  ><span></span>
+                </div>
+                <h2 id="voice-title">A conversation, at your pace.</h2>
+                <p id="voice-help">
+                  Connect your microphone when you’re ready. Text always works.
+                </p>
+              </div>
+              <div class="voice-actions">
+                <button id="connect" class="primary">
+                  ↗ &nbsp; Connect voice</button
+                ><button id="mute" class="secondary" disabled>Mute mic</button
+                ><button
+                  id="quiet"
+                  class="icon-button"
+                  title="Interrupt speech without stopping the task"
+                  disabled
+                >
+                  Quiet playback
+                </button>
+              </div>
+              <p id="voice-privacy" class="privacy-line">
+                Audio goes to Deepgram · No raw audio saved · Barge-in stops
+                speech, not work
+              </p>
+            </section>
+            <div class="section-heading">
+              <h2>Conversation <span id="turn-count">0</span></h2>
+              <span>Saved as you go</span>
+            </div>
+            <div id="transcript" class="transcript" aria-live="polite"></div>
+            <div id="interim" class="interim" aria-live="polite"></div>
+            <form id="composer" class="composer">
+              <label for="goal">What would you like to work on?</label
+              ><textarea
+                id="goal"
+                rows="2"
+                maxlength="8000"
+                placeholder="Ask Relay to explore, review, or explain something…"
+              ></textarea>
+              <div class="composer-bottom">
+                <span id="composer-help"
+                  >Text input · Enter to send, Shift + Enter for a new
+                  line</span
+                ><button id="send" class="primary" type="submit">
+                  Start task &nbsp; ↗
+                </button>
+              </div>
+            </form>
+            <button id="retry" class="secondary retry" hidden>
+              Retry the same submission safely
+            </button>
+            <section id="activity">
+              <div class="section-heading">
+                <h2>Activity</h2>
+                <span>Runtime evidence only</span>
+              </div>
+              <ol id="events" class="events">
+                <li>No task activity yet.</li>
+              </ol>
+            </section>
+          </section>
+          <aside class="task-panel">
+            <div class="section-heading">
+              <h2>Agent profile</h2>
+              <span class="tiny-dot"></span>
+            </div>
+            <label class="sr-only" for="profile">Select agent profile</label
+            ><select id="profile">
+              <option value="">Choose a read-only profile</option>
+            </select>
+            <p id="profile-description" class="small-muted">
+              Select a profile to enable task controls.
+            </p>
+            <div id="tools" class="tool-tags"></div>
+            <div class="panel-divider"></div>
+            <div class="section-heading">
+              <h2>Current task</h2>
+              <span id="task-status" class="pill">Idle</span>
+            </div>
+            <div id="task"></div>
+            <div id="interaction" class="interaction" hidden></div>
+            <div id="task-controls" hidden>
+              <div class="task-buttons">
+                <button id="inspect" class="secondary">↻ Check progress</button
+                ><button id="stop" class="danger">Stop task</button>
+              </div>
+              <form id="steer-form">
+                <label for="correction">Adjust the task</label
+                ><textarea
+                  id="correction"
+                  rows="2"
+                  maxlength="8000"
+                  placeholder="A correction for the current run…"
+                ></textarea
+                ><button id="steer" class="secondary" type="submit">
+                  Send correction ↗
+                </button>
+              </form>
+              <button id="preview" class="secondary" hidden>
+                Preview recovery
+              </button>
+              <div id="recovery"></div>
+            </div>
+            <button id="retry-control" class="secondary retry" hidden>
+              Retry the same control safely
+            </button>
+            <div class="panel-divider"></div>
+            <div class="safety-note">
+              <span class="shield">◇</span>
+              <div>
+                <strong>You stay in control.</strong>
+                <p>
+                  Approvals need a click. Stopping a task is explicit and cannot
+                  undo earlier effects.
+                </p>
+              </div>
+            </div>
+            <details class="setup">
+              <summary>Connection & setup</summary>
+              <p>
+                Pipecat + Deepgram Flux STT and Aura-2 TTS. Voice also needs an
+                OpenAI key. Agent credentials stay on the server.
+              </p>
+              <p id="setup-state"></p>
+              <a
+                href="https://github.com/ugmurthy/voice-agent#readme"
+                target="_blank"
+                rel="noreferrer"
+                >Setup guide ↗</a
+              >
+            </details>
+          </aside>
+        </main>
+        <div class="bottom-note">
+          RELAY <span>Built on Pipecat & AdaptiveAgent</span
+          ><span>Speech and task execution are independent.</span>
+        </div>
+      </div>
+    </div>
+    <dialog id="unlock">
+      <form id="login">
+        <span class="brand-symbol">r</span>
+        <p class="eyebrow">YOUR PERSONAL VOICE COPILOT</p>
+        <h1>Welcome to Relay.</h1>
+        <p>
+          Unlock your local conversation. Provider credentials never enter this
+          browser.
+        </p>
+        <label for="access-token">Local access token</label
+        ><input
+          id="access-token"
+          type="password"
+          autocomplete="current-password"
+          placeholder="From your server’s .data/access-token file"
+        /><button class="primary" type="submit">Open conversation ↗</button
+        ><button id="demo-login" class="secondary" type="button" hidden>
+          Open simulated workspace
+        </button>
+        <p id="login-error" role="alert"></p>
+        <small>Single-user pilot · Server access required</small>
+      </form>
+    </dialog>
+    <div id="toast" role="alert" hidden></div>
+    <audio id="bot-audio" autoplay></audio>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

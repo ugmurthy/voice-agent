@@ -1,0 +1,100 @@
+from pathlib import Path
+
+import httpx
+import pytest
+
+from voice_agent.app import create_app
+from voice_agent.config import Config
+
+
+@pytest.fixture
+def config(tmp_path):
+    return Config(mode="demo", data_dir=tmp_path, workspace=Path.cwd(), origin="http://testserver")
+
+
+async def test_auth_origin_csrf_and_allowlisted_controls(config):
+    app = create_app(config)
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=config.origin) as client,
+    ):
+        assert (await client.get("/api/snapshot")).status_code == 401
+        assert (await client.post("/api/session", json={})).status_code == 403
+        login = await client.post("/api/session", json={}, headers={"Origin": config.origin})
+        assert login.status_code == 200
+        assert "HttpOnly" in login.headers["set-cookie"]
+        assert "SameSite=strict" in login.headers["set-cookie"]
+        csrf = login.json()["csrf"]
+        snapshot = (await client.get("/api/snapshot")).json()
+        gen = snapshot["generation"]
+        body = {"profileId": "demo-reader", "generation": gen}
+        assert (
+            await client.post("/api/profile", json=body, headers={"Origin": config.origin})
+        ).status_code == 403
+        assert (
+            await client.post(
+                "/api/profile",
+                json=body,
+                headers={"Origin": "https://evil.example", "X-CSRF-Token": csrf},
+            )
+        ).status_code == 403
+        assert (
+            await client.get("/api/snapshot", headers={"Host": "evil.example"})
+        ).status_code == 403
+        client.headers.update({"Origin": config.origin, "X-CSRF-Token": csrf})
+        assert (await client.post("/api/profile", json=body)).status_code == 200
+        body = {"commandId": "first", "goal": "Review workspace", "generation": gen}
+        accepted = await client.post("/api/commands", json=body)
+        assert accepted.status_code == 202
+        assert accepted.json()["status"] == "recorded"
+        assert (await client.post("/api/commands", json=body)).json()[
+            "executionId"
+        ] == accepted.json()["executionId"]
+        assert (
+            await client.post(
+                "/api/tasks/first/control",
+                json={"actionId": "a", "action": "cli/execute", "generation": gen},
+            )
+        ).status_code == 422
+        assert (
+            await client.post("/api/rpc", json={"method": "settings/update"})
+        ).status_code == 404
+        assert (
+            await client.post("/api/commands", json={**body, "goal": "changed"})
+        ).status_code == 409
+        assert (await client.post("/api/offer", json={"sdp": "not-real"})).status_code == 422
+        assert (
+            await client.post("/api/offer", json={"sdp": "not-real", "type": "offer"})
+        ).status_code == 409
+
+        async def oversized():
+            yield b" " * 100000
+            yield b" " * 100001
+
+        assert (await client.post("/api/offer", content=oversized())).status_code == 413
+        assert (await client.post("/api/voice/quiet", json={})).json()["task"] == "unchanged"
+        assert len((await client.get("/api/snapshot")).json()["tasks"]) == 1
+
+
+async def test_real_mode_never_accepts_demo_login_or_leaks_credentials(config):
+    config.mode = "bridge"
+    config.token = "test-only-local-token"
+    config.deepgram_key = "test-only-deepgram-secret"
+    config.openai_key = "test-only-openai-secret"
+    app = create_app(config)
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url=config.origin,
+            headers={"Origin": config.origin},
+        ) as client,
+    ):
+        assert (await client.post("/api/session", json={})).status_code == 401
+        assert (await client.get("/api/session")).json() == {"demo": False}
+        assert (await client.post("/api/session", json={"token": config.token})).status_code == 200
+        response = await client.get("/api/snapshot")
+        assert config.deepgram_key not in response.text
+        assert config.openai_key not in response.text
+        assert config.token not in response.text
+        assert "AGENT_BRIDGE_COMMAND" in response.json()["error"]
