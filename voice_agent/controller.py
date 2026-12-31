@@ -50,7 +50,7 @@ class Controller:
 
     def error_message(self, exc, limit=500):
         message = str(exc)
-        values = [self.config.deepgram_key, self.config.openai_key, self.config.token]
+        values = [self.config.deepgram_key, self.config.llm_key, self.config.token]
         values.extend(
             v
             for k, v in os.environ.items()
@@ -610,7 +610,7 @@ class Controller:
             "turns": self.store.turns(),
             "cursor": self.store.cursor(),
             "voiceConfigured": bool(
-                self.config.deepgram_key and self.config.openai_key and self.config.mode == "bridge"
+                self.config.deepgram_key and self.config.llm_key and self.config.mode == "bridge"
             ),
         }
 

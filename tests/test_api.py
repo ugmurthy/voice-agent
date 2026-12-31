@@ -76,11 +76,15 @@ async def test_auth_origin_csrf_and_allowlisted_controls(config):
         assert len((await client.get("/api/snapshot")).json()["tasks"]) == 1
 
 
-async def test_real_mode_never_accepts_demo_login_or_leaks_credentials(config):
+@pytest.mark.parametrize(
+    "provider,key_env", [("mesh", "MESH_API_KEY"), ("openai", "OPENAI_API_KEY")]
+)
+async def test_real_mode_never_accepts_demo_login_or_leaks_credentials(config, provider, key_env):
     config.mode = "bridge"
     config.token = "test-only-local-token"
     config.deepgram_key = "test-only-deepgram-secret"
-    config.openai_key = "test-only-openai-secret"
+    config.llm_provider = provider
+    config.llm_key = "test-only-model-secret"
     app = create_app(config)
     async with (
         app.router.lifespan_context(app),
@@ -95,6 +99,18 @@ async def test_real_mode_never_accepts_demo_login_or_leaks_credentials(config):
         assert (await client.post("/api/session", json={"token": config.token})).status_code == 200
         response = await client.get("/api/snapshot")
         assert config.deepgram_key not in response.text
-        assert config.openai_key not in response.text
+        assert config.llm_key not in response.text
         assert config.token not in response.text
         assert "AGENT_BRIDGE_COMMAND" in response.json()["error"]
+        assert response.json()["voiceConfigured"] is True
+        assert app.state.controller.error_message(ValueError(config.llm_key)) == "[redacted]"
+        config.llm_key = ""
+        assert (await client.get("/api/snapshot")).json()["voiceConfigured"] is False
+        login = await client.post("/api/session", json={"token": config.token})
+        offer = await client.post(
+            "/api/offer",
+            json={"sdp": "not-real", "type": "offer"},
+            headers={"X-CSRF-Token": login.json()["csrf"]},
+        )
+        assert offer.status_code == 409
+        assert key_env in offer.json()["detail"]

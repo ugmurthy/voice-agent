@@ -133,7 +133,10 @@ class VoiceSession:
             api_key=config.deepgram_key, enable_eager_end_of_turn=False
         )
         self.llm = OpenAILLMService(
-            api_key=config.openai_key, settings=OpenAILLMService.Settings(model=config.model)
+            api_key=config.llm_key,
+            base_url="https://api.meshapi.ai/v1" if config.llm_provider == "mesh" else None,
+            default_headers={"X-Mesh-Version": "2026-09"} if config.llm_provider == "mesh" else None,
+            settings=OpenAILLMService.Settings(model=config.model),
         )
         self.tts = DeepgramTTSService(
             api_key=config.deepgram_key,

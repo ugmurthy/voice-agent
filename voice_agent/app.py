@@ -200,7 +200,9 @@ def create_app(config=None):
         if not controller.snapshot()["voiceConfigured"] or not controller.selected:
             raise HTTPException(
                 409,
-                "Voice needs a selected real profile, DEEPGRAM_API_KEY and OPENAI_API_KEY. Text controls remain available.",
+                "Voice needs a selected real profile, DEEPGRAM_API_KEY and "
+                + ("MESH_API_KEY" if config.llm_provider == "mesh" else "OPENAI_API_KEY")
+                + ". Text controls remain available.",
             )
         if not importlib.util.find_spec("pipecat"):
             raise HTTPException(503, "Install the voice extra: uv sync --extra voice")
