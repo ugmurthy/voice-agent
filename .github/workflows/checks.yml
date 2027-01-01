@@ -15,6 +15,7 @@ jobs:
       - run: uv sync --frozen --extra voice
       - run: bun install --cwd web --frozen-lockfile
       - run: bun run --cwd web build
+      - run: bun run --cwd web test
       - run: uv run ruff check voice_agent tests
       - name: Prepare pinned AdaptiveAgent reference
         run: |

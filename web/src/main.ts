@@ -1,5 +1,7 @@
 import { PipecatClient } from "@pipecat-ai/client-js";
 import { SmallWebRTCTransport } from "@pipecat-ai/small-webrtc-transport";
+import { MicrophoneMediaManager } from "./microphone";
+import { voiceErrorMessage } from "./voice-errors";
 import "./style.css";
 
 interface Pending {
@@ -488,7 +490,7 @@ $("connect").onclick = async () => {
     }
     const audio = $<HTMLAudioElement>("bot-audio");
     voice = new PipecatClient({
-      transport: new SmallWebRTCTransport(),
+      transport: new SmallWebRTCTransport({ mediaManager: new MicrophoneMediaManager() }),
       enableCam: false,
       enableMic: true,
       callbacks: {
@@ -510,9 +512,10 @@ $("connect").onclick = async () => {
           $("interim").textContent = data.final ? "" : data.text;
           if (data.final) void refresh().catch(() => {});
         },
-        onError: () => {
-          toast(
-            "Voice connection failed. Text and task controls remain available.",
+        onError: (error) => {
+          console.error("Voice connection failed:", error);
+          void voiceErrorMessage(error).then((message) =>
+            toast(`Voice unavailable: ${message}. Text controls remain available.`),
           );
           setVoice(false);
         },
@@ -527,8 +530,9 @@ $("connect").onclick = async () => {
       },
     });
   } catch (e) {
+    console.error("Voice connection failed:", e);
     toast(
-      `Voice unavailable: ${(e as Error).message}. Text controls remain available.`,
+      `Voice unavailable: ${await voiceErrorMessage(e)}. Text controls remain available.`,
     );
     if (voice) await voice.disconnect().catch(() => {});
     setVoice(false);
