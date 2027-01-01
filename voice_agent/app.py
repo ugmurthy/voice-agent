@@ -240,6 +240,12 @@ def create_app(config=None):
     if dist.exists():
         app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
 
+    @app.get("/favicon.ico")
+    async def favicon():
+        if not (dist / "favicon.ico").exists():
+            raise HTTPException(404, "Favicon not found")
+        return FileResponse(dist / "favicon.ico", media_type="image/vnd.microsoft.icon")
+
     @app.get("/")
     async def index():
         if not (dist / "index.html").exists():

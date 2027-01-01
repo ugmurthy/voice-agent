@@ -1,0 +1,7 @@
+<svg viewBox="0 0 1254 1254" xmlns="http://www.w3.org/2000/svg" width="1254" height="1254">
+  <rect id="background" width="1254" height="1254" rx="274" fill="#23654f" />
+  <g id="relay-symbol" fill="#f6f7f5">
+    <path id="flowing-r" d="M303 859V451C303 383 358 327 428 327C466 327 491 344 504 373C563 328 623 307 687 307H719C766 307 803 340 803 391C803 444 771 481 719 481H691C570 481 475 561 475 672V859C475 911 440 948 389 948C338 948 303 914 303 859Z" />
+    <rect id="signal-bar" x="835" y="428" width="116" height="282" rx="58" />
+  </g>
+</svg>

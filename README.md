@@ -1,3 +1,5 @@
+<img src="web/public/assets/relay.svg" alt="Relay logo" width="96" height="96" />
+
 # Relay
 
 A local-first browser voice copilot for [AdaptiveAgent](https://github.com/ugmurthy/adaptiveAgent). Python owns the conversation ledger and Pipecat media session. AdaptiveAgent's existing headless desktop-bridge owns agent execution, tools, policy, and runtime persistence. No AdaptiveAgent changes or Tauri installation are required.

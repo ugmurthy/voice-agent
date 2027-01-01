@@ -175,15 +175,10 @@ small {
   padding-left: 5px;
 }
 .brand-symbol {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: #295f48;
-  color: #f4f6ec;
+  display: inline-block;
+  flex-shrink: 0;
   width: 30px;
-  height: 34px;
-  border-radius: 10px 10px 5px 10px;
-  font: italic 29px Georgia;
+  height: 30px;
 }
 .brand-dot {
   font-size: 10px;

@@ -12,6 +12,25 @@ def config(tmp_path):
     return Config(mode="demo", data_dir=tmp_path, workspace=Path.cwd(), origin="http://testserver")
 
 
+async def test_favicon_is_available_before_login(config, tmp_path, monkeypatch):
+    icon = Path("web/public/favicon.ico").read_bytes()
+    dist = tmp_path / "static"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "favicon.ico").write_bytes(icon)
+    monkeypatch.setattr("voice_agent.app.__file__", str(tmp_path / "app.py"))
+    app = create_app(config)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url=config.origin
+    ) as client:
+        response = await client.get("/favicon.ico")
+        assert response.status_code == 200
+        assert response.headers["content-type"] == "image/vnd.microsoft.icon"
+        assert response.content == icon
+        assert (await client.get("/api/snapshot")).status_code == 401
+        (dist / "favicon.ico").unlink()
+        assert (await client.get("/favicon.ico")).status_code == 404
+
+
 async def test_auth_origin_csrf_and_allowlisted_controls(config):
     app = create_app(config)
     async with (
