@@ -10,3 +10,7 @@ web/dist/
 .data/
 .amp/in/
 .amp/portals/
+agent.settings.*
+logs/
+log/
+
